@@ -1,0 +1,70 @@
+# Willow config. Copy to willow.yaml and edit.
+# Anything like ${NAME} is read from the environment / .env file.
+
+host: my-server            # name shown in alerts (default: the machine's hostname)
+
+telegram:
+  token: ${TELEGRAM_BOT_TOKEN}
+  # chatIds: [123456789]   # or TELEGRAM_CHAT_IDS in .env. Don't know it? Start Willow and send /chatid to your bot.
+
+alerts:
+  failuresBeforeAlert: 2   # ignore one-off blips
+  remindEvery: 2h          # repeat unacked problems
+  cooldown: 10m            # min gap between identical log/app events
+
+# Websites and APIs
+http:
+  - name: website
+    url: https://example.com
+    every: 60s
+    slowMs: 3000           # warn when slower than this
+    sslWarnDays: 14        # warn before the certificate expires
+  - name: api
+    url: http://localhost:3077/health
+    every: 30s
+    contains: '"ok":true'  # page must contain this text
+
+# The machine Willow runs on
+vitals:
+  every: 30s
+  cpu: { warn: 85, crit: 95, for: 5m }          # average over 5 minutes
+  memory: { warn: 85, crit: 95, forecastHours: 6 }  # also warns when memory keeps climbing (leaks)
+  disks:
+    - { path: /, warn: 80, crit: 90, forecastHours: 24 }  # also warns "full in ~5h"
+  load: { warnPerCore: 1.5, critPerCore: 3 }
+  processes:
+    - { name: my-bot, match: "node dist/index.js" }
+  systemd:
+    - nginx
+    - { unit: my-app, user: true }
+
+# Logs: a file, a systemd unit, or a docker container
+logs:
+  - name: app
+    file: /var/log/my-app.log
+    spike: { count: 20, within: 5m }   # alert when errors pile up
+    ignore: ["healthcheck"]
+  - name: nginx
+    journal: nginx
+  - name: db
+    docker: postgres
+    patterns:                          # optional: replace the default error patterns
+      - { match: "FATAL|PANIC", severity: critical }
+      - { match: "ERROR", severity: warning }
+
+# Let your apps report errors and send heartbeats:
+#   curl -X POST http://server:3099/ingest -H "Authorization: Bearer $WILLOW_INGEST_TOKEN" \
+#        -H 'content-type: application/json' -d '{"source":"shop","title":"Payment failed","severity":"critical"}'
+#   curl http://server:3099/heartbeat/nightly-backup?token=$WILLOW_INGEST_TOKEN
+ingest:
+  port: 3099
+  token: ${WILLOW_INGEST_TOKEN}
+
+heartbeats:
+  - { name: nightly-backup, every: 24h, grace: 1h }   # alert if the job stops checking in
+
+# Agent mode: run Willow on other servers with this instead of telegram,
+# and they forward everything to your main Willow.
+# hub:
+#   url: http://main-server:3099
+#   token: ${WILLOW_INGEST_TOKEN}

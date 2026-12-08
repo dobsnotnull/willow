@@ -1,0 +1,41 @@
+{
+  "name": "willow",
+  "version": "0.1.0",
+  "description": "Telegram bot that watches your servers, sites and logs, and tells you when something is down, failing, or about to fail",
+  "type": "module",
+  "main": "dist/src/index.js",
+  "bin": {
+    "willow": "dist/src/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/src/index.js",
+    "dev": "tsx watch src/index.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "keywords": [
+    "monitoring",
+    "telegram",
+    "uptime",
+    "alerts",
+    "logs",
+    "bot"
+  ],
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "grammy": "^1.48.0",
+    "yaml": "^2.9.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
